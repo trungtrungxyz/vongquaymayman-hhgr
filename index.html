@@ -284,24 +284,43 @@
                             <span class="text-xs text-slate-200">Bật pháo giấy</span>
                         </label>
                     </div>
+
+                    <!-- Tùy chọn hiệu ứng quay nhẹ khi chờ -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-700/60 items-center">
+                        <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 cursor-pointer">
+                            <input id="chkIdleSpin" type="checkbox" checked class="w-4 h-4 accent-amber-400 rounded">
+                            <span class="text-xs text-slate-200 font-medium">Quay nhẹ khi chờ</span>
+                        </label>
+                        <div class="px-1">
+                            <div class="flex justify-between text-xs mb-1">
+                                <span class="text-slate-300 font-medium">Tốc độ quay chờ</span>
+                                <span id="lblIdleSpeed" class="text-amber-400 font-bold">Êm dịu (0.08 rad/s)</span>
+                            </div>
+                            <input id="rangeIdleSpeed" type="range" min="0.02" max="0.30" step="0.01" value="0.08"
+                                class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-amber-400">
+                        </div>
+                    </div>
                 </div>
 
-                <!-- 3. LỊCH SỬ QUAY & KHÔI PHỤC -->
+                <!-- 3. LỊCH SỬ QUAY & KHÔI PHỤC DỮ LIỆU -->
                 <div class="p-4 rounded-xl bg-slate-800/60 border border-slate-700/70 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <h4 class="font-bold text-emerald-400 text-sm uppercase tracking-wide">
-                            3. Lịch sử đã quay (<span id="historyCount">0</span>)
-                        </h4>
+                        <div>
+                            <h4 class="font-bold text-emerald-400 text-sm uppercase tracking-wide">3. Lịch sử quay & Khôi phục</h4>
+                            <p class="text-xs text-slate-400">
+                                Đã quay: <strong id="historyCount" class="text-white">0</strong> lượt • Đã xóa: <strong id="excludedCount" class="text-white">0</strong> số
+                            </p>
+                        </div>
                         <div class="flex gap-2">
-                            <button id="btnRestoreExcluded" type="button" class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs text-slate-200">
-                                Khôi phục số đã xóa (<span id="excludedCount">0</span>)
+                            <button id="btnRestoreExcluded" type="button" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-white transition-colors">
+                                Khôi phục số đã xóa
                             </button>
-                            <button id="btnResetAll" type="button" class="px-2.5 py-1 rounded-lg bg-rose-950 hover:bg-rose-900 text-rose-300 border border-rose-800/60 text-xs font-semibold">
+                            <button id="btnResetAll" type="button" class="px-3 py-1.5 rounded-xl bg-rose-600/80 hover:bg-rose-600 text-xs font-semibold text-white transition-colors">
                                 Đặt lại tất cả
                             </button>
                         </div>
                     </div>
-                    <div id="adminHistoryList" class="max-h-32 overflow-y-auto admin-scroll flex flex-wrap gap-1.5 p-2 rounded-xl bg-slate-950/70 border border-slate-800 min-h-[48px]">
+                    <div id="adminHistoryList" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto admin-scroll p-2.5 rounded-xl bg-slate-950/70 border border-slate-800">
                         <span class="text-xs text-slate-500 italic">Chưa có lượt quay nào...</span>
                     </div>
                 </div>
@@ -523,10 +542,31 @@
             '#e53935'  // Đỏ cam
         ];
 
+        // 7 màu chuyển đổi êm dịu cho tâm nút "Quay" (bao gồm tím trầm, vàng cam ấm, đỏ, xanh dương, xanh ngọc, xanh lá, hồng tím)
+        const HUB_7_COLORS = [
+            { r: 211, g: 47,  b: 47  }, // 1. Đỏ đậm (#d32f2f)
+            { r: 235, g: 173, b: 52  }, // 2. Vàng cam ấm (#ebad34 - giống ảnh mẫu 2)
+            { r: 67,  g: 160, b: 71  }, // 3. Xanh lá (#43a047)
+            { r: 0,   g: 151, b: 167 }, // 4. Xanh ngọc (#0097a7)
+            { r: 30,  g: 136, b: 229 }, // 5. Xanh dương (#1e88e5)
+            { r: 121, g: 82,  b: 148 }, // 6. Tím trầm (#795294 - giống ảnh mẫu 1)
+            { r: 216, g: 27,  b: 96  }  // 7. Hồng đậm (#d81b60)
+        ];
+
+        function getAnimatedHubColor(timeSec) {
+            // Đảm bảo thời gian luôn là số hợp lệ không âm (tránh NaN ở khung hình đầu tiên)
+            const safeTime = (typeof timeSec === 'number' && isFinite(timeSec) && timeSec >= 0) ? timeSec : 0;
+            const len = HUB_7_COLORS.length;
+            // Nhấp nháy dứt khoát từng màu trong 7 màu với tốc độ chậm (~1.6 giây mỗi màu)
+            const stepIndex = Math.floor(safeTime * 0.6) % len;
+            const c = HUB_7_COLORS[stepIndex] || HUB_7_COLORS[0];
+            return `rgb(${c.r}, ${c.g}, ${c.b})`;
+        }
+
         /**
          * TRẠNG THÁI ỨNG DỤNG & LƯU TRỮ LOCALSTORAGE
          */
-        const STORAGE_KEY = 'vqmm_vn_admin_v2';
+        const STORAGE_KEY = 'vqmm_vn_admin_v3';
 
         const config = {
             startNum: 10,
@@ -541,6 +581,8 @@
             excludedNumbers: [],     // Danh sách số đã bị xóa
             soundEnabled: true,
             confettiEnabled: true,
+            idleSpinEnabled: true,   // Quay nhẹ nhàng khi ở trạng thái chờ
+            idleSpinSpeed: 0.08,     // Tốc độ quay chờ siêu chậm êm ái (rad/giây, ~78 giây/vòng)
             history: []              // [{ number, time, rigged }]
         };
 
@@ -548,6 +590,9 @@
             slices: [],              // Danh sách số đang hiển thị trên vòng quay
             rotation: 0,             // Góc xoay hiện tại (radian)
             isSpinning: false,
+            isWinnerModalOpen: false,// Trạng thái đang mở hộp thoại trúng số
+            idleTime: 0,             // Bộ đếm thời gian cho hiệu ứng đèn LED & kim nhún nhẹ khi chờ
+            pointerBob: 0,           // Độ nhún nhẹ của kim chỉ 12h
             spinStartTime: 0,
             spinDurationMs: 6000,
             startRotation: 0,
@@ -795,12 +840,11 @@
                 wCtx.textBaseline = 'middle';
                 wCtx.shadowColor = 'rgba(0, 0, 0, 0.35)';
                 wCtx.shadowBlur = 2;
-
-                wCtx.fillText(String(slices[i]), innerR - Math.max(5, R * 0.025), 0);
+                wCtx.fillText(String(slices[i]), innerR - 8, 0);
                 wCtx.restore();
             }
 
-            // 4. VẼ CHẤM ĐÈN LED TRÒN MÀU VÀNG SÁNG BAO QUANH VIỀN NGOÀI
+            // 4. VẼ CHẤM ĐÈN LED TRÒN MÀU VÀNG SÁNG BAO QUANH VIỀN NGOÀI (NHẤP NHÁY NHẸ)
             const bulbCount = Math.max(36, Math.min(90, count));
             const bulbArc = (2 * Math.PI) / bulbCount;
             const bulbRingR = R - rimThickness * 0.5;
@@ -812,25 +856,30 @@
                 const bx = cx + Math.cos(bAngle) * bulbRingR;
                 const by = cy + Math.sin(bAngle) * bulbRingR;
 
+                // Hiệu ứng nhấp nháy xen kẽ nhẹ nhàng quanh viền đèn LED
+                const pulse = 0.78 + 0.22 * Math.sin(runtime.idleTime * 4.5 + i * Math.PI);
+
                 wCtx.beginPath();
-                wCtx.arc(bx, by, bulbRadius, 0, Math.PI * 2);
-                wCtx.fillStyle = '#ffe066';
+                wCtx.arc(bx, by, bulbRadius * (0.94 + 0.06 * pulse), 0, Math.PI * 2);
+                wCtx.fillStyle = `rgba(255, 224, 102, ${pulse.toFixed(3)})`;
                 wCtx.shadowColor = '#fff3bf';
-                wCtx.shadowBlur = 5;
+                wCtx.shadowBlur = 4 + 3 * pulse;
                 wCtx.fill();
             }
             wCtx.restore();
 
-            // 5. VẼ KIM CHỈ TAM GIÁC MÀU TRẮNG Ở ĐỈNH 12 GIỜ
+            // 5. VẼ KIM CHỈ TAM GIÁC MÀU TRẮNG Ở ĐỈNH 12 GIỜ (KHẼ NHÚN NHẸ KHI QUAY CHỜ)
             const whiteRingR = hubR + Math.max(4, R * 0.02);
             const triHeight = Math.max(11, R * 0.058);
             const triHalfBase = Math.max(8, R * 0.044);
 
             wCtx.save();
+            wCtx.translate(cx, cy - whiteRingR);
+            wCtx.rotate(runtime.pointerBob);
             wCtx.beginPath();
-            wCtx.moveTo(cx, cy - whiteRingR - triHeight);
-            wCtx.lineTo(cx - triHalfBase, cy - whiteRingR + 3);
-            wCtx.lineTo(cx + triHalfBase, cy - whiteRingR + 3);
+            wCtx.moveTo(0, -triHeight);
+            wCtx.lineTo(-triHalfBase, 3);
+            wCtx.lineTo(triHalfBase, 3);
             wCtx.closePath();
             wCtx.fillStyle = '#ffffff';
             wCtx.shadowColor = 'rgba(0, 0, 0, 0.25)';
@@ -838,7 +887,7 @@
             wCtx.fill();
             wCtx.restore();
 
-            // 6. VẼ TÂM VÒNG QUAY HÌNH TRÒN ĐỎ (#d32f2f) VIỀN TRẮNG & CHỮ "Quay"
+            // 6. VẼ TÂM VÒNG QUAY HÌNH TRÒN VIỀN TRẮNG & CHỮ "Quay" ĐỔI 7 MÀU CHẬM RÃI
             wCtx.save();
             wCtx.beginPath();
             wCtx.arc(cx, cy, whiteRingR, 0, Math.PI * 2);
@@ -849,7 +898,7 @@
 
             wCtx.beginPath();
             wCtx.arc(cx, cy, hubR, 0, Math.PI * 2);
-            wCtx.fillStyle = '#d32f2f';
+            wCtx.fillStyle = getAnimatedHubColor(runtime.idleTime);
             wCtx.fill();
 
             const btnFontSize = Math.max(14, Math.round(hubR * 0.44));
@@ -873,66 +922,61 @@
         }
 
         /**
-         * TÍNH TOÁN CHỈ SỐ Ô ĐANG NẰM DƯỚI KIM 12 GIỜ
+         * TÍNH CHỈ SỐ Ô ĐANG NẰM DƯỚI KIM CHỈ 12 GIỜ
          */
-        function getSliceIndexAtTopPointer(rotRad) {
+        function getSliceIndexAtTopPointer(rot) {
             const count = runtime.slices.length;
             if (count === 0) return -1;
             const arc = (2 * Math.PI) / count;
-            const norm = ((rotRad % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-            const pointerPos = (2 * Math.PI - norm) % (2 * Math.PI);
-            return Math.floor(pointerPos / arc) % count;
+            const normalized = (((-rot) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+            return Math.floor(normalized / arc) % count;
         }
 
         /**
-         * LẤY SỐ TRÚNG TIẾP THEO TỪ CẤU HÌNH ADMIN (NẾU CHỌN CHỈ ĐỊNH SỐ TRÚNG)
+         * XÁC ĐỊNH Ô TRÚNG THƯỞNG (NGẪU NHIÊN HOẶC CHỈ ĐỊNH TRONG ADMIN)
          */
         function resolveTargetSliceIndex() {
             const count = runtime.slices.length;
             if (count === 0) return { index: -1, rigged: false };
 
             if (config.mode === 'preset') {
-                // Ưu tiên 1: Số trúng kế tiếp
+                let targetNum = null;
+
+                // Ưu tiên 1: Số trúng lượt kế tiếp
                 if (config.nextWinner !== '' && config.nextWinner !== null && !isNaN(Number(config.nextWinner))) {
-                    const desiredNum = Number(config.nextWinner);
-                    const foundIdx = runtime.slices.indexOf(desiredNum);
-                    if (foundIdx !== -1) {
-                        config.nextWinner = '';
-                        saveConfig();
-                        return { index: foundIdx, rigged: true };
+                    targetNum = Number(config.nextWinner);
+                    config.nextWinner = '';
+                    saveConfig();
+                }
+                // Ưu tiên 2: Hàng đợi nhiều lượt quay
+                else if (Array.isArray(config.winnerQueue) && config.winnerQueue.length > 0) {
+                    if (config.loopQueue) {
+                        const idx = config.queueCursor % config.winnerQueue.length;
+                        targetNum = Number(config.winnerQueue[idx]);
+                        config.queueCursor = (idx + 1) % config.winnerQueue.length;
+                    } else {
+                        targetNum = Number(config.winnerQueue.shift());
                     }
+                    saveConfig();
                 }
 
-                // Ưu tiên 2: Hàng đợi nhiều lượt quay
-                if (Array.isArray(config.winnerQueue) && config.winnerQueue.length > 0) {
-                    if (config.loopQueue) {
-                        const desiredNum = Number(config.winnerQueue[config.queueCursor % config.winnerQueue.length]);
-                        config.queueCursor = (config.queueCursor + 1) % config.winnerQueue.length;
-                        saveConfig();
-                        const foundIdx = runtime.slices.indexOf(desiredNum);
-                        if (foundIdx !== -1) return { index: foundIdx, rigged: true };
-                    } else {
-                        while (config.winnerQueue.length > 0) {
-                            const desiredNum = Number(config.winnerQueue.shift());
-                            saveConfig();
-                            const foundIdx = runtime.slices.indexOf(desiredNum);
-                            if (foundIdx !== -1) return { index: foundIdx, rigged: true };
-                        }
+                if (targetNum !== null) {
+                    const foundIndex = runtime.slices.indexOf(targetNum);
+                    if (foundIndex !== -1) {
+                        return { index: foundIndex, rigged: true };
                     }
                 }
             }
 
-            return {
-                index: Math.floor(Math.random() * count),
-                rigged: false
-            };
+            // Mặc định: chọn ngẫu nhiên
+            return { index: Math.floor(Math.random() * count), rigged: false };
         }
 
         /**
-         * BẮT ĐẦU QUAY VÒNG QUAY
+         * BẮT ĐẦU QUAY VÒNG QUAY (CHUYỂN TIẾP MƯỢT MÀ TỪ GÓC XOAY HIỆN TẠI)
          */
         function triggerSpin() {
-            if (runtime.isSpinning) return;
+            if (runtime.isSpinning || runtime.isWinnerModalOpen) return;
             if (runtime.slices.length === 0) return;
 
             if (config.soundEnabled) soundFX.unlock();
@@ -943,8 +987,10 @@
             if (targetIdx < 0) return;
 
             runtime.isSpinning = true;
+            runtime.pointerBob = 0;
             runtime.spinStartTime = performance.now();
             runtime.spinDurationMs = Math.max(2, config.durationSec) * 1000;
+            // Bắt đầu trực tiếp từ góc xoay hiện tại (không reset về 0 để không bị giật)
             runtime.startRotation = runtime.rotation;
             runtime.currentRigged = rigged;
 
@@ -966,19 +1012,20 @@
         }
 
         /**
-         * VÒNG LẶP ANIMATION 60FPS
+         * VÒNG LẶP ANIMATION 60FPS (QUAY CHÍNH & QUAY NHẸ KHI CHỜ)
          */
-        let lastTime = performance.now();
+        let lastTime = null;
         function mainLoop(now) {
-            const dt = Math.min(0.05, (now - lastTime) / 1000);
-            lastTime = now;
+            const currentNow = typeof now === 'number' && isFinite(now) ? now : performance.now();
+            if (lastTime === null) lastTime = currentNow;
+            const dt = Math.max(0, Math.min(0.05, (currentNow - lastTime) / 1000));
+            lastTime = currentNow;
+            runtime.idleTime = (Number.isFinite(runtime.idleTime) ? runtime.idleTime : 0) + dt;
 
             drawBackground(dt);
 
             if (runtime.isSpinning) {
-                const elapsed = now - runtime.spinStartTime;
-                const progress = Math.min(1, elapsed / runtime.spinDurationMs);
-                const eased = easeOutQuint(progress);
+                const elapsed = currentNow - runtime.spinStartTime;
 
                 runtime.rotation = runtime.startRotation + (runtime.targetRotation - runtime.startRotation) * eased;
 
@@ -996,6 +1043,21 @@
                     drawWheel();
                     onSpinComplete();
                 }
+            } else if (!runtime.isWinnerModalOpen && config.idleSpinEnabled) {
+                // Trạng thái chờ: xoay tròn liên tục siêu chậm, êm ái theo chiều kim đồng hồ
+                const speed = Math.max(0.01, Number(config.idleSpinSpeed) || 0.08);
+                runtime.rotation = (runtime.rotation + speed * dt) % (2 * Math.PI);
+
+                // Kim chỉ 12 giờ khẽ nhún rất nhẹ theo nhịp mỗi lần nan quạt lướt qua
+                const count = runtime.slices.length || 1;
+                const slicePhase = (runtime.rotation * count) % (2 * Math.PI);
+                runtime.pointerBob = Math.sin(slicePhase) * 0.045;
+
+                drawWheel();
+            } else {
+                // Đứng yên tại ô trúng thưởng khi hộp thoại kết quả đang mở (hoặc khi tắt quay chờ)
+                runtime.pointerBob = 0;
+                drawWheel();
             }
 
             // Cập nhật pháo giấy chữ nhật khi đang mở hộp thoại trúng số
@@ -1037,6 +1099,7 @@
             }
 
             // Hiển thị lớp phủ tối bán trong suốt & hộp thoại trúng số giống hệt ảnh mẫu
+            runtime.isWinnerModalOpen = true;
             document.getElementById('winnerNumberText').textContent = winningNumber;
             document.getElementById('winnerBackdrop').classList.remove('hidden');
 
@@ -1050,6 +1113,7 @@
         }
 
         function closeWinnerModal() {
+            runtime.isWinnerModalOpen = false;
             document.getElementById('winnerBackdrop').classList.add('hidden');
             const modal = document.getElementById('winnerModal');
             modal.classList.add('hidden');
@@ -1215,6 +1279,9 @@
             document.getElementById('chkExcludeWon').checked = config.excludeWon;
             document.getElementById('chkSound').checked = config.soundEnabled;
             document.getElementById('chkConfetti').checked = config.confettiEnabled;
+            document.getElementById('chkIdleSpin').checked = config.idleSpinEnabled;
+            document.getElementById('rangeIdleSpeed').value = config.idleSpinSpeed;
+            updateIdleSpeedLabel(config.idleSpinSpeed);
 
             document.getElementById('historyCount').textContent = config.history.length;
             document.getElementById('excludedCount').textContent = config.excludedNumbers.length;
@@ -1260,11 +1327,21 @@
             config.excludeWon = document.getElementById('chkExcludeWon').checked;
             config.soundEnabled = document.getElementById('chkSound').checked;
             config.confettiEnabled = document.getElementById('chkConfetti').checked;
+            config.idleSpinEnabled = document.getElementById('chkIdleSpin').checked;
+            config.idleSpinSpeed = parseFloat(document.getElementById('rangeIdleSpeed').value) || 0.08;
 
             saveConfig();
             rebuildSlices();
             drawWheel();
             syncAdminUI();
+        }
+
+        function updateIdleSpeedLabel(val) {
+            const v = parseFloat(val) || 0.08;
+            let desc = 'Êm dịu';
+            if (v <= 0.05) desc = 'Siêu chậm';
+            else if (v >= 0.16) desc = 'Vừa phải';
+            document.getElementById('lblIdleSpeed').textContent = `${desc} (${v.toFixed(2)} rad/s)`;
         }
 
         document.getElementById('modeRandomBtn').addEventListener('click', () => {
@@ -1287,6 +1364,10 @@
 
         document.getElementById('rangeDuration').addEventListener('input', (e) => {
             document.getElementById('lblDuration').textContent = `${e.target.value} giây`;
+        });
+
+        document.getElementById('rangeIdleSpeed').addEventListener('input', (e) => {
+            updateIdleSpeedLabel(e.target.value);
         });
 
         document.getElementById('inputWinnerQueue').addEventListener('input', (e) => {
