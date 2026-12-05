@@ -1026,6 +1026,8 @@
 
             if (runtime.isSpinning) {
                 const elapsed = currentNow - runtime.spinStartTime;
+                const progress = Math.min(1, elapsed / runtime.spinDurationMs);
+                const eased = easeOutQuint(progress);
 
                 runtime.rotation = runtime.startRotation + (runtime.targetRotation - runtime.startRotation) * eased;
 
